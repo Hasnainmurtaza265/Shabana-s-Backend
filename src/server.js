@@ -1,0 +1,15 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import mongoose from 'mongoose';
+import productRoutes from './routes/products.js';
+const app=express();
+app.use(cors({origin:process.env.CLIENT_ORIGIN?.split(',')||true}));
+app.use(express.json({limit:'1mb'}));
+app.get('/api/health',(req,res)=>res.json({ok:true,service:"shabanas-cosmetics-api",database:mongoose.connection.readyState===1?'connected':'disconnected'}));
+app.use('/api/products',productRoutes);
+app.use((req,res)=>res.status(404).json({success:false,message:'Route not found'}));
+app.use((err,req,res,next)=>{console.error(err);res.status(500).json({success:false,message:'Internal server error'});});
+const port=process.env.PORT||4000;
+if(process.env.MONGODB_URI){mongoose.connect(process.env.MONGODB_URI).then(()=>console.log('MongoDB connected')).catch(err=>console.error('MongoDB connection failed:',err.message));}else console.warn('MONGODB_URI not configured; running without database.');
+app.listen(port,()=>console.log(`Shabana's Cosmetics API listening on ${port}`));
